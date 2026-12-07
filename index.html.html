@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SHINOBI: BLOODLINE — V4.8</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bb8ce;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:absolute;top:12px;left:12px;color:#fff;z-index:4;width:190px;text-shadow:1px 2px 4px #000;font-size:12px;pointer-events:none}#title{font-weight:900;letter-spacing:2px;margin-bottom:8px;font-size:13px}.stat{font-size:10px;margin:5px 0}.bar{height:7px;background:#252b32dd;border:1px solid #ffffff66;border-radius:8px;overflow:hidden}.fill{height:100%;width:100%;transition:width .12s}#hp{background:#d74747}#cp{background:#398cff}#sp{background:#e5c341}#xp{background:#a77bff}#rank{margin-top:7px;font-weight:bold;letter-spacing:1px}
+#location{position:absolute;top:14px;left:50%;transform:translateX(-50%);color:white;letter-spacing:2px;font-weight:bold;font-size:12px;text-shadow:1px 2px 5px #000;white-space:nowrap;z-index:3;pointer-events:none}#message{position:absolute;top:62px;left:50%;transform:translateX(-50%);color:#ffe3a1;text-shadow:1px 2px 5px #000;font-weight:bold;font-size:13px;z-index:4;white-space:nowrap;pointer-events:none;text-align:center}
+#quest{position:absolute;top:103px;right:12px;max-width:165px;color:#fff;background:#14202dcc;border:1px solid #ffffff55;border-radius:8px;padding:9px;font-size:10px;z-index:4;text-shadow:1px 1px 3px #000;pointer-events:none}#quest strong{display:block;color:#ffd98c;margin-bottom:4px;font-size:11px}
+#joystick{position:absolute;bottom:25px;left:22px;width:124px;height:124px;border:2px solid #ffffff77;background:#ffffff20;border-radius:50%;z-index:5;touch-action:none}#stick{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffff99;border:2px solid white}
+#buttons{position:absolute;right:14px;bottom:22px;display:grid;grid-template-columns:repeat(2,66px);gap:9px;z-index:5}button{height:60px;border-radius:50%;background:#172a42e8;color:white;border:2px solid #ffffff99;font-size:9px;font-weight:bold;touch-action:none}#interact{position:absolute;right:95px;bottom:160px;width:62px;height:42px;border-radius:20px;background:#75552be8;display:none}#hint{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);color:white;font-size:9px;text-shadow:1px 2px 3px #000;white-space:nowrap;z-index:3;pointer-events:none}
+
+/* V4.8 direct-entry interface */
+#minimap{position:absolute;right:12px;top:12px;width:116px;height:116px;border:1px solid #d9c18a99;border-radius:12px;background:#101b25d9;z-index:4;pointer-events:none;box-shadow:0 4px 18px #0006}#mapCanvas{width:100%;height:100%;display:block;border-radius:11px}
+#buttons{grid-template-columns:repeat(2,66px)}#sprint{position:absolute;right:164px;bottom:28px;width:58px;height:58px;border-radius:50%;background:#36533fe8;border:2px solid #b5d0a2;font-size:9px}
+@media(max-width:600px){#hud{top:9px;left:9px;width:145px}#title{font-size:11px}.stat{font-size:9px}#quest{top:137px;right:9px;max-width:135px;font-size:9px}#minimap{top:9px;right:9px;width:92px;height:92px}#location{top:112px;font-size:10px}#sprint{right:158px;bottom:25px;width:54px;height:54px}#buttons{right:10px;bottom:15px;grid-template-columns:repeat(2,60px);gap:7px}#buttons button{height:55px}#joystick{left:14px;bottom:17px;width:112px;height:112px}#stick{left:31px;top:31px;width:46px;height:46px}#hint{font-size:8px;bottom:2px}}
+</style></head><body>
+
+<div id="hud"><div id="title">SHINOBI: BLOODLINE</div><div class="stat">HEALTH <div class="bar"><div class="fill" id="hp"></div></div></div><div class="stat">CHAKRA <div class="bar"><div class="fill" id="cp"></div></div></div><div class="stat">STAMINA <div class="bar"><div class="fill" id="sp"></div></div></div><div class="stat">EXPERIENCE <div class="bar"><div class="fill" id="xp"></div></div></div><div id="rank">LEVEL 1 · GENIN</div></div>
+<div id="location">HIDDEN LEAF VILLAGE</div><div id="minimap"><canvas id="mapCanvas" width="232" height="232"></canvas></div><div id="message"></div><div id="quest"><strong>MISSION: TRAINING DAY</strong><span id="questText">Defeat the training opponent (0/3)</span></div>
+<div id="joystick"><div id="stick"></div></div><div id="buttons"><button id="attack">SWORD<br>ATTACK</button><button id="dash">FLASHSTEP</button><button id="fire">FIREBALL</button><button id="jump">JUMP</button></div><button id="sprint">SPRINT</button><button id="interact">TALK</button><div id="hint">LEFT: MOVE · DRAG RIGHT SIDE: CAMERA · EXPLORE THE MARKETPLACE · TALK TO THE MISSION OFFICER</div>
+
+
+<!-- Startup diagnostics: this is hidden during normal play and appears only if startup fails. -->
+<div id="startupError" role="alert" style="display:none;position:fixed;inset:0;z-index:9999;background:#101820;color:#fff;padding:28px 22px;font:14px/1.55 Arial,sans-serif;overflow:auto;">
+  <div style="max-width:520px;margin:12vh auto 0;background:#1b2b3b;border:1px solid #c9a66b;border-radius:14px;padding:22px;box-shadow:0 12px 40px #0008">
+    <div style="font-size:20px;font-weight:800;letter-spacing:2px;margin-bottom:12px">SHINOBI: BLOODLINE</div>
+    <div style="color:#ffd28b;font-weight:bold;margin-bottom:8px">THE VILLAGE COULDN’T START</div>
+    <div id="startupErrorText">The game did not finish starting.</div>
+    <p style="color:#c5d0dc;font-size:12px">If you opened this HTML inside the Files preview, try opening it in Safari instead. The game needs JavaScript modules and an internet connection to load Three.js.</p>
+    <button onclick="location.reload()" style="width:150px;height:42px;border-radius:8px;background:#9a6b36;color:white;border:1px solid #f3d19c;font-weight:bold">TRY AGAIN</button>
+  </div>
+</div>
+<script>
+(function(){
+  var shown=false;
+  window.__showShinobiStartupError=function(message){
+    if(shown)return; shown=true;
+    var panel=document.getElementById('startupError');
+    var detail=document.getElementById('startupErrorText');
+    if(detail) detail.textContent=String(message||'Unknown startup error');
+    if(panel) panel.style.display='block';
+  };
+  window.addEventListener('error',function(e){
+    if(e && e.message) window.__showShinobiStartupError('JavaScript error: '+e.message);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var r=e && e.reason; window.__showShinobiStartupError('Startup/network error: '+(r && r.message ? r.message : String(r||'Unknown rejection')));
+  });
+  window.setTimeout(function(){
+    if(!window.__shinobiGameReady) window.__showShinobiStartupError('The game engine did not finish loading. Check your internet connection, then open this file in Safari (not the Files preview).');
+  },15000);
+})();
+</script>
+
+<script type="module">
+try {
+ 
+ let THREE;
+ try { THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+ catch(primaryError) {  THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
+ 
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb8ce);scene.fog=new THREE.FogExp2(0x9bb8ce,.0038);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xdceeff,0x59604a,1.8);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe4bd,2.4);sun.position.set(-50,80,35);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-95;sun.shadow.camera.right=95;sun.shadow.camera.top=95;sun.shadow.camera.bottom=-95;scene.add(sun);const fillLight=new THREE.DirectionalLight(0xa4c9e8,.45);fillLight.position.set(30,25,-50);scene.add(fillLight);
+function mat(c,r=.84,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}const M={grass:mat(0x526b49),grass2:mat(0x71865a),dirt:mat(0x75634d),road:mat(0x887d6a),stone:mat(0x777b79),plaster:mat(0xc8b99f),cream:mat(0xe0d2b5),dark:mat(0x9d8b75),wood:mat(0x65432c),wood2:mat(0x986b43),roof:mat(0x293d4a),roof2:mat(0x172b36),glass:mat(0x557b8a,.25),water:mat(0x286f8a,.2,.25),leaf:mat(0x355c36),leaf2:mat(0x567b43),black:mat(0x20242a),gold:mat(0xd4a64d,.4,.25)};
+function mesh(g,m,x,y,z,sh=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o}function box(x,y,z,w,h,d,m){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+// Terrain and distant scenery
+const ground=mesh(new THREE.PlaneGeometry(260,260,40,40),M.grass,0,0,0,false);ground.rotation.x=-Math.PI/2;
+for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=108+Math.random()*15,h=10+Math.random()*8,o=mesh(new THREE.SphereGeometry(1,10,8),i%3?M.grass:M.grass2,Math.cos(a)*r,-2,Math.sin(a)*r);o.scale.set(20+Math.random()*10,h,20+Math.random()*10)}
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=150,o=mesh(new THREE.ConeGeometry(18+Math.random()*9,45+Math.random()*28,7),mat(i%2?0x617b79:0x526b6b),Math.cos(a)*r,16,Math.sin(a)*r);o.rotation.z=(Math.random()-.5)*.1}
+// Roads, river and bridges
+box(0,-.04,0,11,.12,105,M.road);box(0,-.035,0,105,.12,9,M.road);box(-24,-.03,0,5,.12,85,M.road);box(24,-.03,0,5,.12,85,M.road);box(0,-.03,-25,65,.12,5,M.road);box(0,-.03,28,65,.12,5,M.road);
+const river=mesh(new THREE.PlaneGeometry(115,11),M.water,0,.05,20,false);river.rotation.x=-Math.PI/2;box(0,.04,13.7,115,.25,1.2,M.stone);box(0,.04,26.3,115,.25,1.2,M.stone);
+function bridge(x,z,w=13){box(x,.35,z,w,.45,14,M.wood2);for(const s of [-1,1]){box(x+s*w/2,.8,z,.35,.8,14,M.wood);for(let j=-5;j<=5;j+=2)box(x+s*w/2,.35,z+j,.5,.25,.4,M.wood2)}}bridge(0,20);bridge(-35,20,10);bridge(35,20,10);
+// Japanese-inspired village architecture: layered roofs, trim, signs, windows, porches
+function roof(x,y,z,w,d,over=1){const rise=.62,half=d/2+over,len=Math.sqrt(half*half+rise*rise),ang=Math.atan2(rise,half);let a=box(x,y,z-d*.25,w,len,over*2,M.roof);a.rotation.x=-ang;let b=box(x,y,z+d*.25,w,len,over*2,M.roof);b.rotation.x=ang;box(x,y+rise,z,w,.32,.42,M.roof2);box(x,y-.2,z-d*.5,w+.6,.28,.4,M.wood);box(x,y-.2,z+d*.5,w+.6,.28,.4,M.wood)}
+function house(x,z,s=1,style=0){const w=7*s,d=7*s,h=4.4*s;box(x,.3*s,z,w+1*s,.6*s,d+1*s,M.stone);box(x,h/2+.5*s,z,w,h,d,style%2?M.cream:M.plaster);for(const side of [-1,1]){box(x+side*w*.48,h/2+.5*s,z,.22*s,h,.25*s,M.wood);box(x,.6*s,z+side*d*.48,w,.2*s,.25*s,M.wood)}for(const side of [-1,1]){box(x+side*1.9*s,2.3*s,z-d/2-.03,.9*s,1.15*s,.12*s,M.glass);box(x+side*1.9*s,2.3*s,z-d/2-.11,.12*s,1.3*s,.15*s,M.wood);box(x+side*1.9*s,2.3*s,z-d/2-.12,.95*s,.12*s,.16*s,M.wood)}box(x,.95*s,z-d/2-.13,1.35*s,1.9*s,.2*s,M.wood2);box(x,1.9*s,z-d/2-.2,1.55*s,.18*s,.3*s,M.wood);roof(x,5.4*s,z,w+2*s,d+2*s,1*s);box(x,.4*s,z-d/2-1.2*s,w*.65,.3*s,1.5*s,M.wood);for(const side of [-1,1])box(x+side*w*.3,.9*s,z-d/2-1.5*s,.18*s,1.2*s,.18*s,M.wood);box(x,4.5*s,z-d/2-.1,1.1*s,.5*s,.15*s,M.wood2);}
+const homes=[[-40,-32,.9],[-28,-39,.85],[-14,-36,.9],[15,-37,.9],[29,-38,.85],[41,-29,.9],[-40,5,.85],[41,5,.85],[-39,39,.85],[39,39,.85],[-34,-13,1.05],[34,-13,1.05],[-34,32,1.05],[34,32,1.05]];homes.forEach((v,i)=>house(...v,i));
+// Shop awnings, signs, market stalls and props
+for(const x of [-34,34])for(const z of [-13,32]){box(x,3.2,z-4.3,6,.25,1.8,M.wood2);for(const side of [-1,1])box(x+side*2.5,2.7,z-4.3,.18,1,.18,M.wood);box(x,4.25,z-3.9,2.7,.65,.16,M.wood);box(x,4.28,z-4.01,2.3,.42,.05,M.gold)}
+function crate(x,z){box(x,.45,z,1,.9,1,M.wood2);box(x,.45,z,.12,.94,1.03,M.wood);box(x,.45,z,1.03,.94,.12,M.wood)}
+for(const p of [[-30,-18],[-37,-18],[30,-18],[37,-18],[-31,27],[31,27],[20,34],[-20,34]])crate(...p);
+function barrel(x,z){const b=mesh(new THREE.CylinderGeometry(.48,.42,1.1,10),M.wood2,x,.55,z);for(const y of [.22,.85]){const ring=mesh(new THREE.TorusGeometry(.45,.045,6,12),M.gold,x,y,z);ring.rotation.x=Math.PI/2}}
+for(const p of [[-27,-16],[-39,-16],[27,-16],[39,-16],[-27,29],[27,29]])barrel(...p);
+// Hokage tower focal landmark
+function tower(){const x=0,z=-10;box(x,.7,z,18,1.4,18,M.stone);const floors=[[15,4.5,4],[12,4,8.2],[9,4,12],[6,4,15.8]];for(const [w,h,y] of floors){box(x,y,z,w,h,w,M.plaster);for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*(w/2-.2),y,z+sz*(w/2-.2),.35,h,.35,M.wood);box(x,y+h/2+.2,z,w+2,.45,w+2,M.roof);for(const sx of [-1,1])box(x+sx*(w/2+.03),y,z,.14,1.5,2,M.glass)}const top=mesh(new THREE.ConeGeometry(6,4,4),M.roof,x,19,z);top.rotation.y=Math.PI/4;box(0,1.6,-19,3,3.2,.4,M.wood);box(0,3.4,-19,4,.3,.6,M.gold);for(const sx of [-1,1])for(const sz of [-1,1])mesh(new THREE.SphereGeometry(.4,8,8),M.gold,x+sx*9,7,z+sz*9);box(0,21.4,-10,5,.4,5,M.gold)}tower();
+house(-29,-8,1.35);box(-29,5.8,-8,19,.35,16,M.roof);house(29,-8,1.35);box(29,6,-8,19,.35,16,M.roof);box(29,6.8,-15,4,1.4,.4,M.dark);house(29,37,1.25);box(29,5.8,37,16,.35,14,M.roof);
+// Training circle, gate and perimeter
+const training=mesh(new THREE.CircleGeometry(13,48),M.dirt,-28,.08,12,false);training.rotation.x=-Math.PI/2;const ring=mesh(new THREE.TorusGeometry(12.8,.15,8,48),M.wood2,-28,.2,12);ring.rotation.x=Math.PI/2;for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=-28+Math.cos(a)*9,z=12+Math.sin(a)*9;box(x,1,z,.5,2,.5,M.wood);box(x,2.1,z,.8,.2,.8,M.wood2)}
+box(0,5,-51,27,10,2,M.wood);box(0,10,-51,32,1.2,5,M.roof);box(0,4,-52.2,12,7,.5,M.wood2);box(-7,4,-51,1.5,8,2,M.wood);box(7,4,-51,1.5,8,2,M.wood);box(0,8.3,-51,15,1.2,2,M.wood);const cap=mesh(new THREE.ConeGeometry(18,3,4),M.roof,0,11,-51);cap.rotation.y=Math.PI/4;
+box(-52,3,0,2,6,105,M.stone);box(52,3,0,2,6,105,M.stone);box(0,3,52,105,6,2,M.stone);box(-52,6,0,3,.4,105,M.roof);box(52,6,0,3,.4,105,M.roof);box(0,6,52,105,.4,3,M.roof);
+function tree(x,z,s=1){mesh(new THREE.CylinderGeometry(.35*s,.55*s,4*s,8),M.wood,x,2*s,z);for(let i=0;i<3;i++){const l=mesh(new THREE.SphereGeometry(2.3*s-i*.25,10,8),i===1?M.leaf2:M.leaf,x+(Math.random()-.5)*.35,4.3*s+i*.9*s,z+(Math.random()-.5)*.35);l.scale.set(1.1,1,.95)}}for(let i=0;i<115;i++){const x=(Math.random()-.5)*180,z=(Math.random()-.5)*180;if(Math.abs(x)<57&&Math.abs(z)<57)continue;tree(x,z,.8+Math.random()*.8)}for(const p of [[-47,-30],[-47,-10],[-47,15],[-45,38],[47,-30],[47,-10],[47,15],[46,38],[-15,45],[15,45]])tree(...p,.8);
+const lanternLights=[];function lantern(x,z){mesh(new THREE.CylinderGeometry(.12,.17,3,8),M.wood,x,1.5,z);box(x,3.1,z,.8,.8,.8,M.gold);const l=new THREE.PointLight(0xffbd66,0,9);l.position.set(x,3.3,z);scene.add(l);lanternLights.push(l)}for(let z=-40;z<=40;z+=16){lantern(-7,z);lantern(7,z)}
+// Human-proportioned shinobi character model
+// Lean athletic silhouette, layered clothing, separate limbs and spiky anime hair.
+function character(color){
+ const g=new THREE.Group();
+ const outfit=mat(color),darkCloth=mat(0x171b24),wrap=mat(0xb8b8b2),skin=mat(0xc99772),hairMat=mat(0x171722),metal=mat(0x9da8b2,.42,.55),red=mat(0x713b3b);
+ const part=(geo,material,x,y,z,scale)=>{const o=mesh(geo,material,x,y,z);g.add(o);if(scale)o.scale.set(...scale);return o};
+ // Waist, fitted torso and raised collar (no block-shaped body)
+ part(new THREE.CapsuleGeometry(.27,.28,5,10),darkCloth,0,1.38,0,[1.05,.8,.78]);
+ part(new THREE.CylinderGeometry(.29,.39,.76,12,1),outfit,0,1.91,0);
+ part(new THREE.SphereGeometry(.34,14,12),outfit,0,2.18,0,[1.08,.72,.82]);
+ part(new THREE.CylinderGeometry(.12,.14,.2,10),skin,0,2.43,0);
+ part(new THREE.CylinderGeometry(.3,.31,.2,12),darkCloth,0,2.48,0);
+ // Head and face, looking toward the camera/front (+Z)
+ part(new THREE.SphereGeometry(.29,18,14),skin,0,2.78,0,[.88,1.08,.88]);
+ // Hair cap and distinct swept spikes
+ part(new THREE.SphereGeometry(.31,14,10),hairMat,0,2.98,-.025,[1.05,.72,1]);
+ for(let i=0;i<9;i++){
+  const a=(i/9)*Math.PI*2;
+  const spike=part(new THREE.ConeGeometry(.105,.48,6),hairMat,Math.cos(a)*.22,3.08+Math.sin(i*1.7)*.035,Math.sin(a)*.18);
+  spike.rotation.z=Math.cos(a)*-.62;spike.rotation.x=Math.sin(a)*.55;
+ }
+ const fringe=part(new THREE.ConeGeometry(.13,.42,6),hairMat,0,2.88,.19);fringe.rotation.x=-.48;
+ // Forehead protector with a simple engraved-style center plate
+ part(new THREE.BoxGeometry(.49,.105,.055),darkCloth,0,2.91,.255);
+ part(new THREE.BoxGeometry(.31,.095,.035),metal,0,2.91,.292);
+ part(new THREE.CircleGeometry(.045,16),darkCloth,0,2.91,.313);
+ // Eyes and brows are subtle from the gameplay camera distance
+ for(const side of [-1,1]){
+  part(new THREE.SphereGeometry(.035,8,6),darkCloth,side*.105,2.79,.246,[1,.55,.45]);
+  const brow=part(new THREE.BoxGeometry(.12,.025,.025),hairMat,side*.105,2.85,.25);brow.rotation.z=side*-.12;
+ }
+ // Shoulders, upper arms, forearms and hands
+ for(const side of [-1,1]){
+  part(new THREE.SphereGeometry(.17,12,10),outfit,side*.39,2.18,0,[1,.95,.92]);
+  const upper=part(new THREE.CapsuleGeometry(.115,.36,5,9),outfit,side*.48,1.94,0);upper.rotation.z=side*-.12;
+  const fore=part(new THREE.CapsuleGeometry(.105,.37,5,9),darkCloth,side*.53,1.52,.015);fore.rotation.z=side*-.06;
+  part(new THREE.SphereGeometry(.105,10,8),skin,side*.54,1.27,.04,[.85,1.05,.72]);
+  // Athletic legs with separate shinobi wraps and sandals
+  const thigh=part(new THREE.CapsuleGeometry(.145,.43,5,9),outfit,side*.19,.98,0);thigh.rotation.z=side*.025;
+  part(new THREE.CapsuleGeometry(.105,.38,5,9),darkCloth,side*.2,.48,0);
+  for(let j=0;j<3;j++)part(new THREE.TorusGeometry(.108,.025,5,12),wrap,side*.2,.34+j*.105,.005).rotation.x=Math.PI/2;
+  part(new THREE.BoxGeometry(.23,.13,.36),darkCloth,side*.2,.12,.09);
+ }
+ // Simple red waist sash and back utility pouch; no faction insignia
+ part(new THREE.CylinderGeometry(.295,.3,.105,12),red,0,1.47,0);
+ part(new THREE.BoxGeometry(.18,.23,.12),darkCloth,.31,1.38,-.02);
+ return g;
+}
+
+// ==================================================
+// HIDDEN LEAF V4.6 WORLD-BUILDING UPGRADE
+// Six districts, central marketplace, Hokage Monument,
+// guarded gate, villagers and a 24-hour lighting cycle.
+// ==================================================
+function signBoard(x,y,z,labelColor=0xead7b0){box(x,y,z,4.4,.9,.22,M.wood);box(x,y,z-.14,3.9,.58,.06,mat(labelColor));for(const sx of [-1,1])box(x+sx*1.8,y-.8,z,.16,1.5,.16,M.wood)}
+function districtBuilding(x,z,kind,scale=1){
+ const cfg={hokage:[0xcbbd9e,0x263b48,0x78563a],residential:[0xd8c6a6,0x314a54,0x765038],market:[0xd9b77e,0x6d382b,0x8c5730],shinobi:[0xaaa99e,0x25323b,0x554638],academy:[0xe0d0ad,0x38505a,0x765038],medical:[0xd9ddd2,0x647c83,0x96795a]}[kind];
+ const plaster=mat(cfg[0]),roofMat=mat(cfg[1]),trim=mat(cfg[2]);const w=kind==='hokage'?15:kind==='academy'||kind==='medical'?12:9,d=kind==='hokage'?12:kind==='academy'||kind==='medical'?10:8,h=kind==='hokage'?11:kind==='academy'||kind==='medical'?8:6;
+ box(x,.5,z,w*scale+1,.8*scale,d*scale+1,M.stone);box(x,h*scale/2+.8*scale,z,w*scale,h*scale,d*scale,plaster);
+ for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*(w*scale/2-.22),h*scale/2+.8*scale,z+sz*(d*scale/2-.22),.42*scale,h*scale,.42*scale,trim);
+ for(let floor=0;floor<(kind==='hokage'||kind==='academy'||kind==='medical'?2:1);floor++){const yy=2.5*scale+floor*3.1*scale;for(let sx=-1;sx<=1;sx++){box(x+sx*2.5*scale,yy,z-d*scale/2-.08,1.1*scale,1.35*scale,.13, M.glass);box(x+sx*2.5*scale,yy,z-d*scale/2-.16,1.22*scale,.13,.17,trim);box(x+sx*2.5*scale,yy,z-d*scale/2-.16,.13,1.48*scale,.17,trim)}}
+ for(let floor=0;floor<(kind==='hokage'||kind==='academy'||kind==='medical'?2:1);floor++){const yy=(h+1.1+floor*3.2)*scale;const a=box(x,yy,z,w*scale+1.6*scale,.42*scale,d*scale+1.6*scale,roofMat);a.position.y=yy;}
+ // Deep eaves and entrance porch
+ box(x,1.15*scale,z-d*scale/2-.7*scale,3.2*scale,.35*scale,1.5*scale,trim);box(x,2.15*scale,z-d*scale/2-.18*scale,1.55*scale,2.3*scale,.28*scale,trim);
+ signBoard(x, h*scale+.9,z-d*scale/2-.2,0xe8d6b5);
+}
+// Distinct district landmarks placed around the spacious central hub.
+districtBuilding(-34,-5,'hokage',1.0);districtBuilding(34,-5,'academy',1.0);
+districtBuilding(-35,37,'medical',.95);districtBuilding(35,37,'shinobi',.95);
+districtBuilding(-35,-37,'market',.9);districtBuilding(35,-37,'market',.9);
+// Central marketplace plaza and fountain
+const plaza=mesh(new THREE.CircleGeometry(17,64),M.stone,0,.13,0,false);plaza.rotation.x=-Math.PI/2;
+const plazaInner=mesh(new THREE.CircleGeometry(13.5,64),M.road,0,.15,0,false);plazaInner.rotation.x=-Math.PI/2;
+const fountainBase=mesh(new THREE.CylinderGeometry(4.3,4.8,.75,32),M.stone,0,.55,0);const fountainWater=mesh(new THREE.CylinderGeometry(3.65,3.65,.12,32),M.water,0,.98,0,false);const fountainCore=mesh(new THREE.CylinderGeometry(.55,.8,2.6,12),M.stone,0,2.1,0);const fountainTop=mesh(new THREE.SphereGeometry(.8,16,12),M.water,0,3.45,0);
+for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*11,z=Math.sin(a)*11;const stall= new THREE.Group();scene.add(stall);const top=mesh(new THREE.BoxGeometry(4.5,.28,3.2),[mat(0x9d4939),mat(0x3f6970),mat(0xb08a43),mat(0x536b47)][i%4],x,3.2,z);const counter=mesh(new THREE.BoxGeometry(4.1,1.2,2.8),M.wood2,x,1.1,z);for(const sx of [-1,1])for(const sz of [-1,1])mesh(new THREE.CylinderGeometry(.09,.09,2.5,6),M.wood,x+sx*1.9,1.95,z+sz*1.25);box(x,4.05,z,2.3,.65,.16,M.wood);for(let j=0;j<3;j++)mesh(new THREE.SphereGeometry(.28,8,8),[M.gold,M.leaf2,M.wood2][j],x-1+j,1.9,z-1.1)}
+// District entry markers and street furniture
+signBoard(-18,3.1,-12);signBoard(18,3.1,-12);signBoard(-18,3.1,14);signBoard(18,3.1,14);
+for(let z=-42;z<=42;z+=12){for(const x of [-12,12]){box(x,.28,z,1.1,.55,.8,M.wood2);box(x,.62,z,1.25,.14,.95,M.wood)}}
+// Hokage Rock: a broad bare cliff behind the village with four carved stone faces.
+const cliffMat=mat(0x777a78,.98),cliffDark=mat(0x555b5b,.98),cliffLight=mat(0x999b95,.95);
+const cliff=mesh(new THREE.ConeGeometry(47,43,9),cliffMat,0,18,-100);cliff.scale.set(1.45,1,0.52);cliff.rotation.y=Math.PI/9;
+const ledge=mesh(new THREE.BoxGeometry(106,5,20),cliffMat,0,4,-88);ledge.rotation.x=-.12;
+function carvedFace(cx,cy,cz,sc){
+ const g=new THREE.Group();g.position.set(cx,cy,cz);g.scale.setScalar(sc);scene.add(g);
+ const face=mesh(new THREE.SphereGeometry(5,24,18),cliffLight,0,0,0);face.scale.set(1.02,1.22,.48);g.add(face);
+ const hair=mesh(new THREE.SphereGeometry(5.25,20,14),cliffMat,0,3.25,-.05);hair.scale.set(1.1,.62,.5);g.add(hair);
+ for(const side of [-1,1]){const brow=mesh(new THREE.BoxGeometry(2.2,.48,.65),cliffMat,side*1.75,1.25,.95);brow.rotation.z=side*.12;g.add(brow);const eye=mesh(new THREE.SphereGeometry(.52,12,10),cliffDark,side*1.7,.68,1.6);eye.scale.set(1,.55,.28);g.add(eye);const ear=mesh(new THREE.SphereGeometry(.9,12,10),cliffMat,side*5.0,-.15,0);ear.scale.set(.42,.8,.55);g.add(ear)}
+ const nose=mesh(new THREE.ConeGeometry(.8,2.2,6),cliffLight,0,-.1,1.7);nose.rotation.x=-Math.PI/2;g.add(nose);
+ const mouth=mesh(new THREE.BoxGeometry(2.5,.38,.45),cliffDark,0,-2.2,1.45);g.add(mouth);
+ const chin=mesh(new THREE.SphereGeometry(2.2,14,10),cliffLight,0,-3.15,.65);chin.scale.set(1,.48,.32);g.add(chin);
+ // Carved cheek planes and weathered brow ridges
+ for(const side of [-1,1]){const cheek=mesh(new THREE.SphereGeometry(1.7,12,10),cliffLight,side*3,-1.1,.75);cheek.scale.set(.8,.55,.25);g.add(cheek)}
+ return g;
+}
+carvedFace(-36,23,-88,1.15);carvedFace(-12,24,-88,1.15);carvedFace(12,24,-88,1.15);carvedFace(36,23,-88,1.15);
+// Natural bare-rock striations, sparse scrub only at the cliff base.
+for(let i=0;i<24;i++){const x=-45+Math.random()*90,y=8+Math.random()*24,z=-88-Math.random()*2;const seam=mesh(new THREE.BoxGeometry(.25+Math.random()*.5,2+Math.random()*5,.18),cliffDark,x,y,z,false);seam.rotation.z=(Math.random()-.5)*.7}
+for(let i=0;i<8;i++){const x=-44+i*12;mesh(new THREE.ConeGeometry(1.1,2.5,6),M.leaf,x,1.2,-80+Math.random()*5,false)}
+// Larger guarded village entrance, watch platforms and gate lanterns.
+for(const x of [-18,18]){box(x,7,-51,5,14,5,M.stone);box(x,14.2,-51,7,1.2,7,M.roof);box(x,9,-48.25,3.2,1.1,.25,M.wood);for(const sx of [-1,1])box(x+sx*1.5,9,-48.4,.18,2,.2,M.gold);box(x,15.2,-51,3,.35,3,M.gold);lantern(x,-46)}
+box(0,13,-51,34,1.2,5,M.roof);box(0,12.1,-51,28,.45,4,M.wood);box(0,7,-50.7,12,12,.7,M.wood2);box(0,7,-50.25,8,10,.35,M.wood);signBoard(0,16,-48.2,0xe6d4a8);
+// Wandering background villagers and two gate guards.
+const villagers=[];for(let i=0;i<12;i++){const npc=character([0x6c765d,0x8a6044,0x526d82,0x9b7651,0x5d5b70][i%5]);const a=Math.random()*Math.PI*2,r=19+Math.random()*23;npc.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(npc);villagers.push({mesh:npc,angle:a,radius:r,speed:.12+Math.random()*.12,phase:Math.random()*6})}
+const gateGuards=[];for(const x of [-13,13]){const guard=character(0x303d4a);guard.position.set(x,0,-42);scene.add(guard);gateGuards.push(guard)}
+// 24-hour cycle starts in the morning and advances in real time.
+let worldHour=8.2;const daySky=new THREE.Color(0x9bb8ce),nightSky=new THREE.Color(0x101a30),sunriseSky=new THREE.Color(0xe7a77a),sunsetSky=new THREE.Color(0xd47a55);const daySun=new THREE.Color(0xffe4bd),nightSun=new THREE.Color(0x7895c4);
+const timeLabel=document.createElement('div');timeLabel.id='worldTime';timeLabel.style.cssText='position:absolute;top:42px;right:12px;color:white;font-size:11px;letter-spacing:1px;text-shadow:1px 2px 4px #000;z-index:4;pointer-events:none';document.body.appendChild(timeLabel);
+function updateWorldTime(dt){worldHour=(worldHour+dt*.035)%24;const angle=(worldHour/24)*Math.PI*2-Math.PI/2;const daylight=Math.max(0,Math.sin(angle));const warm=Math.max(0,1-Math.abs(worldHour-18)/2.8);const dawn=Math.max(0,1-Math.abs(worldHour-6)/2.4);const night=1-daylight;sun.position.set(Math.cos(angle)*80,Math.max(8,Math.sin(angle)*95),35);sun.intensity=.12+daylight*2.2;hemi.intensity=.42+daylight*1.35;fillLight.intensity=.12+daylight*.38;sun.color.copy(daySun).lerp(nightSun,night*.72);const sky=nightSky.clone().lerp(daySky,daylight).lerp(sunriseSky,dawn*.58).lerp(sunsetSky,warm*.72);scene.background.copy(sky);scene.fog.color.copy(sky);renderer.toneMappingExposure=.72+daylight*.48;for(const l of lanternLights)l.intensity=.08+night*.95;timeLabel.textContent=(String(Math.floor(worldHour)).padStart(2,'0'))+':'+String(Math.floor((worldHour%1)*60)).padStart(2,'0')+' · '+(worldHour<5?'NIGHT':worldHour<7?'DAWN':worldHour<11?'MORNING':worldHour<16?'DAY':worldHour<19?'SUNSET':'EVENING')}
+
+const player=character(0x263c56);player.position.set(0,0,5);scene.add(player);const enemy=character(0x713d3a);enemy.position.set(-28,0,12);scene.add(enemy);
+// Mission officer NPC near the central road
+const officer=character(0x9a783d);officer.position.set(5,0,-30);scene.add(officer);const marker=mesh(new THREE.ConeGeometry(.28,.55,8),M.gold,5,4.2,-30);marker.rotation.x=Math.PI;
+let health=100,chakra=100,stamina=100,xp=0,level=1,enemyHP=100,enemyAlive=true,defeats=0;let yaw=0,dashTime=0,vertical=0,grounded=true,attackTimer=0,fireTimer=0,messageTimer=0,questDone=false,sprintHeld=false;const movement={x:0,z:0},keys={},projectiles=[];
+function say(t){document.getElementById('message').textContent=t;messageTimer=2}function hud(){for(const [id,v] of [['hp',health],['cp',chakra],['sp',stamina],['xp',xp]])document.getElementById(id).style.width=v+'%';document.getElementById('rank').textContent=`LEVEL ${level} · ${level===1?'GENIN':level<5?'CHUNIN':'JONIN'}`;document.getElementById('questText').textContent=questDone?'Mission complete — return for more training':`Defeat the training opponent (${defeats}/3)`}
+function award(n){xp+=n;if(xp>=100){xp-=100;level++;say('LEVEL UP! LEVEL '+level)}hud()}
+function defeatEnemy(){enemyAlive=false;enemy.visible=false;defeats++;award(35);say(defeats>=3?'TRAINING MISSION COMPLETE!':'TRAINING HIT CONFIRMED!');if(defeats>=3){questDone=true;award(30)}setTimeout(()=>{enemyHP=100;enemyAlive=true;enemy.visible=true;enemy.position.set(-28,0,12)},2200)}
+function attack(){if(attackTimer>0)return;attackTimer=.48;if(enemyAlive&&player.position.distanceTo(enemy.position)<4.7){enemyHP=Math.max(0,enemyHP-25);say('SWORD HIT!');if(enemyHP===0)defeatEnemy()}else say('SWORD ATTACK')}
+function dash(){if(stamina<25){say('NOT ENOUGH STAMINA');return}stamina-=25;dashTime=.23;say('FLASHSTEP!')}
+function fireball(){if(chakra<25||fireTimer>0){say('NOT ENOUGH CHAKRA');return}chakra-=25;fireTimer=1.2;const orb=mesh(new THREE.SphereGeometry(.55,12,10),new THREE.MeshBasicMaterial({color:0xff6428}),player.position.x,player.position.y+1.7,player.position.z);const direction=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).negate();projectiles.push({mesh:orb,direction,life:2});say('FIREBALL JUTSU!')}
+function jump(){if(!grounded)return;grounded=false;vertical=9}
+function talk(){if(player.position.distanceTo(officer.position)<5){say(questDone?'OFFICER: Excellent work, Genin. More missions soon.':'OFFICER: Report to the training ground and defeat your opponent three times.');if(!questDone)document.getElementById('quest').style.borderColor='#e8bd70'}else say('GET CLOSER TO THE MISSION OFFICER')}
+function update(dt){updateWorldTime(dt);for(const v of villagers){v.angle+=dt*v.speed;v.mesh.position.set(Math.cos(v.angle)*v.radius,0,Math.sin(v.angle)*v.radius);v.mesh.rotation.y=-v.angle+Math.PI/2;}let mx=movement.x,mz=movement.z;if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA||keys.ArrowLeft)mx-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=new THREE.Vector3().addScaledVector(f,-mz).addScaledVector(r,mx);if(dir.length()>0)dir.normalize();const moving=Math.abs(mx)+Math.abs(mz)>.05;let speed=8;const sprinting=(sprintHeld||keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0&&dashTime<=0;if(sprinting){speed=13;stamina=Math.max(0,stamina-dt*22)}if(dashTime>0){speed=29;dashTime-=dt}if(moving)player.position.addScaledVector(dir,speed*dt);if(moving&&dashTime<=0)player.rotation.y=Math.atan2(dir.x,dir.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-49,49);player.position.z=THREE.MathUtils.clamp(player.position.z,-49,49);player.position.y+=vertical*dt;if(!grounded){vertical-=22*dt;if(player.position.y<=0){player.position.y=0;vertical=0;grounded=true}}stamina=Math.min(100,stamina+dt*(sprinting?0:11));chakra=Math.min(100,chakra+dt*4);health=Math.min(100,health+dt*.35);attackTimer=Math.max(0,attackTimer-dt);fireTimer=Math.max(0,fireTimer-dt);
+const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*9,player.position.y+5,player.position.z+Math.cos(yaw)*9);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);
+for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.mesh.position.addScaledVector(p.direction,25*dt);p.life-=dt;if(enemyAlive&&p.mesh.position.distanceTo(new THREE.Vector3(enemy.position.x,enemy.position.y+1.5,enemy.position.z))<2.5){enemyHP=Math.max(0,enemyHP-40);p.life=0;say('FIREBALL HIT!');if(enemyHP===0)defeatEnemy()}if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}}if(enemyAlive)enemy.lookAt(player.position.x,enemy.position.y,player.position.z);const near=player.position.distanceTo(officer.position)<5;document.getElementById('interact').style.display=near?'block':'none';for(const g of gateGuards){if(player.position.distanceTo(g.position)<13)g.lookAt(player.position.x,g.position.y,player.position.z)}marker.position.y=4.2+Math.sin(performance.now()*.004)*.18;hud()}
+
+// Touch controls
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null;function joyMove(e){const r=joystick.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=42,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}stick.style.left=(35+dx)+'px';stick.style.top=(35+dy)+'px';movement.x=dx/max;movement.z=dy/max}joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function release(){joyId=null;movement.x=0;movement.z=0;stick.style.left='35px';stick.style.top='35px'}joystick.addEventListener('pointerup',release);joystick.addEventListener('pointercancel',release);
+let camId=null,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.4){camId=e.pointerId;lastX=e.clientX}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===camId){yaw-=(e.clientX-lastX)*.008;lastX=e.clientX}});renderer.domElement.addEventListener('pointerup',()=>camId=null);renderer.domElement.addEventListener('pointercancel',()=>camId=null);
+for(const [id,fn] of [['attack',attack],['dash',dash],['fire',fireball],['jump',jump],['interact',talk]])document.getElementById(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});const sprintButton=document.getElementById('sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintButton.setPointerCapture(e.pointerId);sprintButton.style.filter='brightness(1.45)'});function stopSprint(){sprintHeld=false;sprintButton.style.filter=''}sprintButton.addEventListener('pointerup',stopSprint);sprintButton.addEventListener('pointercancel',stopSprint);sprintButton.addEventListener('lostpointercapture',stopSprint);addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')jump();if(e.code==='KeyF')attack();if(e.code==='KeyQ')dash();if(e.code==='KeyE')fireball();if(e.code==='KeyR')talk()});addEventListener('keyup',e=>keys[e.code]=false);
+
+// Lightweight tactical minimap
+const mapCanvas=document.getElementById('mapCanvas'),mapCtx=mapCanvas.getContext('2d');
+// Minimap landmark coordinates must exist before the first animation frame.
+const minimapHomes=[[-34,-5],[34,-5],[-35,37],[35,37],[-35,-37],[35,-37]];
+function drawMinimap(){const c=mapCtx;c.clearRect(0,0,232,232);c.fillStyle='#263b35';c.fillRect(0,0,232,232);c.strokeStyle='#b5a17b';c.lineWidth=12;c.beginPath();c.moveTo(116,0);c.lineTo(116,232);c.moveTo(0,116);c.lineTo(232,116);c.stroke();c.strokeStyle='#4b8d9b';c.lineWidth=9;c.beginPath();c.moveTo(0,150);c.lineTo(232,150);c.stroke();c.fillStyle='#8b795f';for(const [x,z] of minimapHomes){const px=116+x*1.65,pz=116+z*1.65;c.fillRect(px-4,pz-4,8,8)}c.fillStyle='#e5c477';c.beginPath();c.arc(116+player.position.x*1.65,116+player.position.z*1.65,6,0,Math.PI*2);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.fillStyle='#f1dfb6';c.font='bold 11px Arial';c.fillText('N',110,14)}
+const clock=new THREE.Clock();let firstFrame=false;function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);update(dt);drawMinimap();if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById('message').textContent=''}renderer.render(scene,camera);if(!firstFrame){firstFrame=true;window.__shinobiGameReady=true}}catch(frameError){console.error('SHINOBI: BLOODLINE frame error:',frameError)}}camera.position.set(0,6,14);camera.lookAt(0,1,5);hud();animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+} catch(startupError) { console.error('SHINOBI: BLOODLINE startup error:',startupError); if(window.__showShinobiStartupError) window.__showShinobiStartupError(startupError && startupError.message ? startupError.message : startupError); }
+</script></body></html>
